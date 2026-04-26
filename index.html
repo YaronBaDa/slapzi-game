@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slapzi - Fast Card Matching Game</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #FF6B6B;
+      --secondary: #4ECDC4;
+      --accent: #FFE66D;
+      --dark: #2C3E50;
+      --light: #F7F7F7;
+      --green: #95E1D3;
+      --purple: #A8E6CF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: var(--dark);
+    }
+
+    .game-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 3rem;
+      color: white;
+      text-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: rgba(255,255,255,0.9);
+      font-size: 1.2rem;
+    }
+
+    .menu-screen {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .game-modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      max-width: 800px;
+      margin: 40px auto;
+    }
+
+    .mode-card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .mode-card:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    .mode-icon {
+      font-size: 3rem;
+      margin-bottom: 15px;
+    }
+
+    .mode-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
+
+    .mode-desc {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .game-screen {
+      display: none;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.95);
+      padding: 15px 25px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .score-display {
+      display: flex;
+      gap: 30px;
+    }
+
+    .score-box {
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 0.8rem;
+      color: #666;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .score-value {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      color: var(--primary);
+    }
+
+    .clue-card {
+      background: linear-gradient(135deg, var(--accent) 0%, #FFD93D 100%);
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .clue-text {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      color: var(--dark);
+      margin-bottom: 10px;
+    }
+
+    .clue-subtitle {
+      font-size: 1rem;
+      color: rgba(0,0,0,0.6);
+    }
+
+    .picture-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .picture-card {
+      aspect-ratio: 1;
+      background: white;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      border: 3px solid transparent;
+      padding: 10px;
+    }
+
+    .picture-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+      border-color: var(--secondary);
+    }
+
+    .picture-card.slap {
+      animation: slap 0.3s ease;
+      background: var(--green);
+    }
+
+    .picture-card.wrong {
+      animation: shake 0.5s ease;
+      background: var(--primary);
+    }
+
+    @keyframes slap {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.9) rotate(-5deg); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    .card-icon {
+      font-size: 3rem;
+      margin-bottom: 5px;
+    }
+
+    .card-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .btn {
+      background: var(--secondary);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 50px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(78, 205, 196, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.2);
+      box-shadow: none;
+    }
+
+    .message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px 50px;
+      border-radius: 20px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 100;
+    }
+
+    .message.show {
+      display: block;
+      animation: pop 0.3s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: translate(-50%, -50%) scale(0); }
+      80% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 2rem; }
+      .picture-grid { grid-template-columns: repeat(3, 1fr); }
+      .card-icon { font-size: 2rem; }
+      .clue-text { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <header>
+      <h1>🃏 Slapzi</h1>
+      <p class="subtitle">Fast-paced card matching game!</p>
+    </header>
+
+    <div class="menu-screen" id="menuScreen">
+      <div class="game-modes">
+        <div class="mode-card" onclick="startGame('solo')">
+          <div class="mode-icon">👤</div>
+          <div class="mode-title">Solo</div>
+          <div class="mode-desc">Practice mode - no time limit</div>
+        </div>
+        <div class="mode-card" onclick="startGame('ai-easy')">
+          <div class="mode-icon">🤖</div>
+          <div class="mode-title">vs AI Easy</div>
+          <div class="mode-desc">Relaxed AI opponent</div>
+        </div>
+        <div class="mode-card" onclick="startGame('ai-medium')">
+          <div class="mode-icon">🤔</div>
+          <div class="mode-title">vs AI Medium</div>
+          <div class="mode-desc">Moderate challenge</div>
+        </div>
+        <div class="mode-card" onclick="startGame('ai-hard')">
+          <div class="mode-icon">👿</div>
+          <div class="mode-title">vs AI Hard</div>
+          <div class="mode-desc">Lightning fast AI!</div>
+        </div>
+        <div class="mode-card" onclick="startGame('2player')">
+          <div class="mode-icon">👥</div>
+          <div class="mode-title">2 Players</div>
+          <div class="mode-desc">Play with a friend</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-screen" id="gameScreen">
+      <div class="game-header">
+        <div class="score-display">
+          <div class="score-box">
+            <div class="score-label">You</div>
+            <div class="score-value" id="playerScore">0</div>
+          </div>
+          <div class="score-box" id="aiScoreBox" style="display:none">
+            <div class="score-label" id="opponentLabel">AI</div>
+            <div class="score-value" id="aiScore">0</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary" onclick="backToMenu()">← Menu</button>
+      </div>
+
+      <div class="clue-card">
+        <div class="clue-text" id="clueText">Ready?</div>
+        <div class="clue-subtitle" id="clueSubtitle">Click the matching picture!</div>
+      </div>
+
+      <div class="picture-grid" id="pictureGrid"></div>
+    </div>
+
+    <div class="message" id="message"></div>
+  </div>
+
+  <script>
+    // Game data
+    const pictureCards = [
+      { icon: '🐱', name: 'Cat' },
+      { icon: '🐶', name: 'Dog' },
+      { icon: '🐭', name: 'Mouse' },
+      { icon: '🐰', name: 'Rabbit' },
+      { icon: '🐻', name: 'Bear' },
+      { icon: '🐨', name: 'Koala' },
+      { icon: '🐵', name: 'Monkey' },
+      { icon: '🦁', name: 'Tiger' },
+      { icon: '🐯', name: 'Lion' },
+      { icon: '🐼', name: 'Panda' },
+      { icon: '🐘', name: 'Elephant' },
+      { icon: '🦊', name: 'Fox' },
+      { icon: '🐔', name: 'Chicken' },
+      { icon: '🐓', name: 'Rooster' },
+      { icon: '🐣', name: 'Chick' },
+      { icon: '🦅', name: 'Eagle' },
+      { icon: '🐦', name: 'Bird' },
+      { icon: '🐧', name: 'Penguin' },
+      { icon: '🐤', name: 'Hatching' },
+      { icon: '🦉', name: 'Owl' },
+      { icon: '🍎', name: 'Apple' },
+      { icon: '🍌', name: 'Banana' },
+      { icon: '🍊', name: 'Orange' },
+      { icon: '🍉', name: 'Watermelon' },
+      { icon: '🍓', name: 'Strawberry' },
+      { icon: '🍇', name: 'Grapes' },
+      { icon: '🍑', name: 'Peach' },
+      { icon: '🍍', name: 'Pineapple' },
+      { icon: '🍈', name: 'Melon' },
+      { icon: '🍒', name: 'Cherry' },
+      { icon: '🍅', name: 'Tomato' },
+      { icon: '🥦', name: 'Broccoli' },
+      { icon: '🥬', name: 'Carrot' },
+      { icon: '🌽', name: 'Corn' },
+      { icon: '🥕', name: 'Pepper' },
+      { icon: '🍆', name: 'Eggplant' },
+      { icon: '🍳', name: 'Egg' },
+      { icon: '🥚', name: 'Egg' },
+      { icon: '🌾', name: 'Rice' },
+      { icon: '🍞', name: 'Bread' },
+      { icon: '🍕', name: 'Pizza' },
+      { icon: '🍔', name: 'Burger' },
+      { icon: '🍟', name: 'Fries' },
+      { icon: '🌭', name: 'Hot Dog' },
+      { icon: '🍝', name: 'Spaghetti' },
+      { icon: '🍜', name: 'Ramen' },
+      { icon: '🍲', name: 'Soup' },
+      { icon: '🥣', name: 'Salad' },
+      { icon: '🥪', name: 'Sandwich' },
+      { icon: '🍯', name: 'Dumpling' },
+      { icon: '🍦', name: 'Ice Cream' },
+      { icon: '🍨', name: 'Donut' },
+      { icon: '🍰', name: 'Cake' },
+      { icon: '🍭', name: 'Lollipop' },
+      { icon: '🍬', name: 'Candy' },
+      { icon: '🍫', name: 'Chocolate' },
+      { icon: '🍶', name: 'Tea' },
+      { icon: '☕', name: 'Coffee' },
+      { icon: '🥤', name: 'Juice' },
+      { icon: '🧋', name: 'Milk' },
+      { icon: '🍺', name: 'Beer' },
+      { icon: '🍷', name: 'Wine' },
+      { icon: '👙', name: 'Bikini' },
+      { icon: '👕', name: 'Shirt' },
+      { icon: '🩱', name: 'Socks' },
+      { icon: '👠', name: 'Heels' },
+      { icon: '👞', name: 'Shoe' },
+      { icon: '👟', name: 'Sneaker' },
+      { icon: '👒', name: 'Hat' },
+      { icon: '👓', name: 'Glasses' },
+      { icon: '👖', name: 'Pants' },
+      { icon: '👘', name: 'Dress' },
+      { icon: '👗', name: 'Kimono' },
+      { icon: '💼', name: 'Bag' },
+      { icon: '👝', name: 'Purse' },
+      { icon: '🎒', name: 'Backpack' },
+      { icon: '💰', name: 'Money' },
+      { icon: '💳', name: 'Card' },
+      { icon: '💎', name: 'Ring' },
+      { icon: '💍', name: 'Ring' },
+      { icon: '⌚', name: 'Watch' },
+      { icon: '💄', name: 'Lipstick' },
+      { icon: '🔪', name: 'Knife' },
+      { icon: '🍪', name: 'Cookie' },
+      { icon: '🎪', name: 'Circus' },
+      { icon: '🎨', name: 'Art' },
+      { icon: '🎺', name: 'Ball' },
+      { icon: '🎮', name: 'Game' },
+      { icon: '🎸', name: 'Guitar' },
+      { icon: '🎹', name: 'Piano' },
+      { icon: '📚', name: 'Book' },
+      { icon: '📖', name: 'Book' },
+      { icon: '✏️', name: 'Pencil' },
+      { icon: '🖊️', name: 'Pen' },
+      { icon: '📘', name: 'Book' },
+      { icon: '📱', name: 'Phone' },
+      { icon: '💻', name: 'Laptop' },
+      { icon: '📷', name: 'Camera' },
+      { icon: '🔬', name: 'Microscope' },
+      { icon: '🔭', name: 'Telescope' },
+      { icon: '🚗', name: 'Car' },
+      { icon: '🚕', name: 'Taxi' },
+      { icon: '🚌', name: 'Bus' },
+      { icon: '🚎', name: 'Tram' },
+      { icon: '🚄', name: 'Train' },
+      { icon: '🚃', name: 'Train' },
+      { icon: '🚠', name: 'Train' },
+      { icon: '✈️', name: 'Plane' },
+      { icon: '🛩️', name: 'Plane' },
+      { icon: '🛫️', name: 'Plane' },
+      { icon: '🚀', name: 'Rocket' },
+      { icon: '🛸', name: 'UFO' },
+      { icon: '🚤', name: 'Boat' },
+      { icon: '🚢', name: 'Ship' },
+      { icon: '⛵', name: 'Sailboat' },
+      { icon: '🚲', name: 'Bike' },
+      { icon: '🚴', name: 'Cyclist' },
+      { icon: '🛵', name: 'Rickshaw' },
+      { icon: '🏎️', name: 'Race Car' },
+      { icon: '🚑', name: 'Ambulance' },
+      { icon: '🚒', name: 'Fire Truck' },
+      { icon: '🚓', name: 'Police' },
+      { icon: '🌡️', name: 'Thermometer' },
+      { icon: '🚽', name: 'Hammer' },
+      { icon: '🔨', name: 'Wrench' },
+      { icon: '🛡️', name: 'Shield' },
+      { icon: '⚡', name: 'Lightning' },
+      { icon: '💡', name: 'Bulb' },
+      { icon: '🔋', name: 'Battery' },
+      { icon: '📡', name: 'Satellite' }
+    ];
+
+    const clueCards = [
+      { text: '🐱 or 🐶', subtitle: 'Cat OR Dog' },
+      { text: '🐱 or 🐰', subtitle: 'Cat OR Rabbit' },
+      { text: '🐶 or 🐻', subtitle: 'Dog OR Bear' },
+      { text: '🐘 or 🐼', subtitle: 'Elephant OR Panda' },
+      { text: '🦁 or 🦊', subtitle: 'Tiger OR Fox' },
+      { text: '🐔 or 🐓', subtitle: 'Chicken OR Rooster' },
+      { text: '🐦 or 🦅', subtitle: 'Bird OR Eagle' },
+      { text: '🐤 or 🐧', subtitle: 'Chick OR Penguin' },
+      { text: '🍎 or 🍌', subtitle: 'Apple OR Banana' },
+      { text: '🍊 or 🍉', subtitle: 'Orange OR Watermelon' },
+      { text: '🍓 or 🍒', subtitle: 'Strawberry OR Cherry' },
+      { text: '🍇 or 🍑', subtitle: 'Grapes OR Peach' },
+      { text: '🍍 or 🍈', subtitle: 'Pineapple OR Melon' },
+      { text: '🍅 or 🥦', subtitle: 'Tomato OR Broccoli' },
+      { text: '🥬 or 🌽', subtitle: 'Carrot OR Corn' },
+      { text: '🥕 or 🍆', subtitle: 'Pepper OR Eggplant' },
+      { text: '🍳 or 🥚', subtitle: 'Egg' },
+      { text: '🌾 or 🍞', subtitle: 'Rice OR Bread' },
+      { text: '🍕 or 🍔', subtitle: 'Pizza OR Burger' },
+      { text: '🍟 or 🌭', subtitle: 'Fries OR Hot Dog' },
+      { text: '🍝 or 🍜', subtitle: 'Spaghetti OR Ramen' },
+      { text: '🍲 or 🥣', subtitle: 'Soup OR Salad' },
+      { text: '🥪 or 🍯', subtitle: 'Sandwich OR Dumpling' },
+      { text: '🍦 or 🍨', subtitle: 'Ice Cream OR Donut' },
+      { text: '🍰 or 🍭', subtitle: 'Cake OR Lollipop' },
+      { text: '🍬 or 🍫', subtitle: 'Candy OR Chocolate' },
+      { text: '🍶 or ☕', subtitle: 'Tea OR Coffee' },
+      { text: '🥤 or 🧋', subtitle: 'Juice OR Milk' },
+      { text: '🍺 or 🍷', subtitle: 'Beer OR Wine' },
+      { text: '👙 or 👕', subtitle: 'Bikini OR Shirt' },
+      { text: '🩱 or 👠', subtitle: 'Socks OR Heels' },
+      { text: '👞 or 👟', subtitle: 'Shoe OR Sneaker' },
+      { text: '👒 or 👓', subtitle: 'Hat OR Glasses' },
+      { text: '👖 or 👘', subtitle: 'Pants OR Dress' },
+      { text: '👗 or 💼', subtitle: 'Kimono OR Bag' },
+      { text: '👝 or 🎒', subtitle: 'Purse OR Backpack' },
+      { text: '💰 or 💳', subtitle: 'Money OR Card' },
+      { text: '💎 or 💍', subtitle: 'Ring' },
+      { text: '⌚ or 💄', subtitle: 'Watch OR Lipstick' },
+      { text: '🔪 or 🍪', subtitle: 'Knife OR Cookie' },
+      { text: '🎪 or 🎨', subtitle: 'Circus OR Art' },
+      { text: '🎺 or 🎮', subtitle: 'Ball OR Game' },
+      { text: '🎸 or 🎹', subtitle: 'Guitar OR Piano' },
+      { text: '📚 or 📖', subtitle: 'Book' },
+      { text: '✏️ or 🖊️', subtitle: 'Pencil OR Pen' },
+      { text: '📘 or 📱', subtitle: 'Book OR Phone' },
+      { text: '💻 or 📷', subtitle: 'Laptop OR Camera' },
+      { text: '🔬 or 🔭', subtitle: 'Microscope OR Telescope' },
+      { text: '🚗 or 🚕', subtitle: 'Car OR Taxi' },
+      { text: '🚌 or 🚎', subtitle: 'Bus OR Tram' },
+      { text: '🚄 or 🚃', subtitle: 'Train' },
+      { text: '🚠 or ✈️', subtitle: 'Train OR Plane' },
+      { text: '🛩️ or 🛫️', subtitle: 'Plane' },
+      { text: '🚀 or 🛸', subtitle: 'Rocket OR UFO' },
+      { text: '🚤 or 🚢', subtitle: 'Boat OR Ship' },
+      { text: '⛵ or 🚲', subtitle: 'Sailboat OR Bike' },
+      { text: '🚴 or 🛵', subtitle: 'Cyclist OR Rickshaw' },
+      { text: '🏎️ or 🚑', subtitle: 'Race Car OR Ambulance' },
+      { text: '🚒 or 🚓', subtitle: 'Fire Truck OR Police' },
+      { text: '🌡️ or 🚽', subtitle: 'Thermometer OR Hammer' },
+      { text: '🔨 or 🛡️', subtitle: 'Wrench OR Shield' },
+      { text: '⚡ or 💡', subtitle: 'Lightning OR Bulb' },
+      { text: '🔋 or 📡', subtitle: 'Battery OR Satellite' }
+    ];
+
+    // Game state
+    let gameMode = '';
+    let playerScore = 0;
+    let aiScore = 0;
+    let currentClue = null;
+    let activeCards = [];
+    let aiDelay = 3000;
+    let aiTimer = null;
+
+    function startGame(mode) {
+      gameMode = mode;
+      playerScore = 0;
+      aiScore = 0;
+      
+      document.getElementById('menuScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      document.getElementById('playerScore').textContent = '0';
+      document.getElementById('aiScore').textContent = '0';
+      
+      if (mode.includes('ai') || mode === '2player') {
+        document.getElementById('aiScoreBox').style.display = 'block';
+        document.getElementById('opponentLabel').textContent = mode === '2player' ? 'Player 2' : 'AI';
+      } else {
+        document.getElementById('aiScoreBox').style.display = 'none';
+      }
+      
+      // Set AI difficulty
+      if (mode === 'ai-easy') aiDelay = 4000;
+      else if (mode === 'ai-medium') aiDelay = 2500;
+      else if (mode === 'ai-hard') aiDelay = 1500;
+      
+      nextRound();
+    }
+
+    function backToMenu() {
+      clearTimeout(aiTimer);
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('menuScreen').style.display = 'block';
+    }
+
+    function nextRound() {
+      // Pick random clue
+      currentClue = clueCards[Math.floor(Math.random() * clueCards.length)];
+      document.getElementById('clueText').textContent = currentClue.text;
+      document.getElementById('clueSubtitle').textContent = currentClue.subtitle;
+      
+      // Get matching cards for this clue
+      const clueParts = currentClue.text.split(' or ').map(p => p.trim());
+      const matchingCards = pictureCards.filter(card => 
+        clueParts.some(part => card.icon === part || card.name.toLowerCase().includes(part.toLowerCase().replace('🎵', '').trim()))
+      );
+      
+      // Fill with random cards if not enough matches
+      activeCards = [...matchingCards];
+      while (activeCards.length < 9) {
+        const random = pictureCards[Math.floor(Math.random() * pictureCards.length)];
+        if (!activeCards.includes(random)) {
+          activeCards.push(random);
+        }
+      }
+      
+      // Shuffle and take 9
+      activeCards = activeCards.sort(() => Math.random() - 0.5).slice(0, 9);
+      
+      renderGrid();
+      
+      // Start AI timer if playing against AI
+      if (gameMode.includes('ai')) {
+        aiTimer = setTimeout(aiTurn, aiDelay);
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('pictureGrid');
+      grid.innerHTML = '';
+      
+      activeCards.forEach((card, index) => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'picture-card';
+        cardEl.innerHTML = `
+          <div class="card-icon">${card.icon}</div>
+          <div class="card-name">${card.name}</div>
+        `;
+        cardEl.onclick = () => playerSlap(index);
+        grid.appendChild(cardEl);
+      });
+    }
+
+    function playerSlap(index) {
+      const card = activeCards[index];
+      const cards = document.querySelectorAll('.picture-card');
+      
+      if (isMatch(card)) {
+        cards[index].classList.add('slap');
+        playerScore++;
+        document.getElementById('playerScore').textContent = playerScore;
+        showMessage('✓');
+        clearTimeout(aiTimer);
+        setTimeout(nextRound, 800);
+      } else {
+        cards[index].classList.add('wrong');
+        playerScore = Math.max(0, playerScore - 1);
+        document.getElementById('playerScore').textContent = playerScore;
+        showMessage('✗');
+      }
+    }
+
+    function aiTurn() {
+      // AI finds a matching card
+      const matchIndex = activeCards.findIndex(card => isMatch(card));
+      
+      if (matchIndex !== -1) {
+        const cards = document.querySelectorAll('.picture-card');
+        cards[matchIndex].classList.add('slap');
+        aiScore++;
+        document.getElementById('aiScore').textContent = aiScore;
+        showMessage('AI!');
+        setTimeout(nextRound, 800);
+      } else {
+        nextRound();
+      }
+    }
+
+    function isMatch(card) {
+      const clueText = document.getElementById('clueText').textContent;
+      const clueParts = clueText.split(' or ').map(p => p.trim());
+      return clueParts.some(part => card.icon === part);
+    }
+
+    function showMessage(text) {
+      const msg = document.getElementById('message');
+      msg.textContent = text;
+      msg.classList.add('show');
+      setTimeout(() => msg.classList.remove('show'), 500);
+    }
+  </script>
+</body>
+</html>
